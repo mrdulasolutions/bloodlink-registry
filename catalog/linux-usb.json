@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "linux-usb",
+  "version": "0.1.0",
+  "name": "Linux USB descriptors",
+  "transport": "usb",
+  "actions": ["devices", "inspect"]
+}

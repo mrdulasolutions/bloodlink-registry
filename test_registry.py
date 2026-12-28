@@ -41,7 +41,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(registry.get_adapter("example"), record)
         self.assertEqual(registry.install(self.file, record["sha256"]), record)
         self.assertEqual(
-            {a["id"] for a in registry.list_adapters()}, {"mentra-live", "example"}
+            {a["id"] for a in registry.list_adapters()}, {*registry.BUILTINS, "example"}
         )
         self.assertEqual(registry.get_adapter("mentra-live")["origin"], "builtin")
         raw, _ = registry._get_raw("example")
