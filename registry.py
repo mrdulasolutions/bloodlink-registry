@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-BUILTINS = {key: ROOT / "catalog" / (key+".json") for key in ("linux-usb","mentra-live")}
+BUILTINS = {"mentra-live": ROOT / "catalog" / "mentra-live.json"}
 FIELDS = {"schema", "id", "name", "version", "transport", "actions"}
 ENTRY_LIMIT = 16_384
 INDEX_LIMIT = 262_144
