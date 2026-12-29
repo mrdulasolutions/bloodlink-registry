@@ -87,3 +87,20 @@ test "USB field selectors are fixed literals on USB only" {
         assert parse_adapter(usb.replace("mV ",key)).is_none()
     }
 }
+
+test "registry commands preserve pinned bytes and reject tampered exports" {
+    provide { std.sys.MemFs } {
+        let data = fixture_manifest()
+        let pin = registry_digest(data)
+        std.sys.write_text("input.json", data)?
+        assert !registry_command(["install", "input.json", pin.clone()])?.starts_with("Error:")
+        assert registry_command(["verify", "meter"])? == pin
+        assert registry_command(["export", "meter", "out.json"])? == pin
+        assert std.sys.Fs.read_text("out.json")? == data
+        assert registry_command(["export", "meter", "out.json"])?.starts_with("Error:")
+        std.sys.write_text(".local/registry/meter.json", "${data}x")?
+        assert registry_command(["verify", "meter"])?.starts_with("Error:")
+        assert registry_command(["export", "meter", "bad.json"])?.starts_with("Error:")
+        assert !std.sys.Fs.exists("bad.json")?
+    }
+}

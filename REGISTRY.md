@@ -45,7 +45,7 @@ The trusted runtime interprets the table. A community entry cannot add arbitrary
 
 ## Commands
 
-Run these after `./bloodlink-registry` in the registry checkout. All file paths are relative to the working directory unless absolute. Start with `make build`.
+Run these after `./bloodlink-registry` in the registry checkout. All file paths are relative to the working directory unless absolute. Start with `blood build --opt 1 -o bloodlink-registry`.
 
 | Command | Result |
 |---|---|

@@ -7,8 +7,10 @@
 3. Run the following from the root of a reviewed checkout.
 
 ```sh
-make index
-make test
+blood build --opt 1 -o bloodlink-registry
+./bloodlink-registry index
+blood test
+./bloodlink-registry check
 git diff -- catalog/index.json
 ```
 

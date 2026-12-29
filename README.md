@@ -1,5 +1,7 @@
 # BloodLink Registry
 
+[Linux downloads](https://github.com/mrdulasolutions/bloodlink-registry/releases) · [Changelog](CHANGELOG.md)
+
 **Distribute a device integration as a small, reviewable manifest.** The registry checks each operation, builds a reproducible index and lets a BloodLink installation resolve a capability to a supported handler. The validator and CLI are written in Blood.
 
 [![Checks](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml/badge.svg)](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml)
@@ -24,12 +26,14 @@ The [USB label example](examples/usb-label.json) shows a physical adapter built 
 
 ## Try the registry
 
-Already have the [BloodLink runtime](https://github.com/mrdulasolutions/bloodlink)? Use its registry commands from the runtime directory. To build this standalone validator, use Linux, [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), a compatible Clang and GNU Make. No Python, Bluetooth controller, cloud account or device is required.
+Already have the [BloodLink runtime](https://github.com/mrdulasolutions/bloodlink)? Use its registry commands from the runtime directory. To build this standalone validator, use Linux, [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), a compatible Clang. No Python, Bluetooth controller, cloud account or device is required.
 
 ```sh
 git clone https://github.com/mrdulasolutions/bloodlink-registry.git
 cd bloodlink-registry
-make test
+blood check
+blood test
+blood build --opt 1 -o bloodlink-registry
 ./bloodlink-registry search temperature
 ./bloodlink-registry inspect examples/room-sensor.json
 ./bloodlink-registry install examples/room-sensor.json
