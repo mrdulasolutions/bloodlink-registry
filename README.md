@@ -4,6 +4,8 @@
 
 **Distribute a device integration as a small, reviewable manifest.** The registry checks each operation, builds a reproducible index and lets a BloodLink installation resolve a capability to a supported handler. The validator and CLI are written in Blood.
 
+Run `./bloodlink-registry research "Acme Meter 42"` with a public product name. It checks the local catalog for matching names and IDs and returns web, repository and manual searches for the agent. Review candidate operations against primary sources even when the name matches. An empty result still provides a research plan for building a new adapter.
+
 [![Checks](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml/badge.svg)](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml)
 [Runtime](https://github.com/mrdulasolutions/bloodlink) · [Adapter SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Specification](REGISTRY.md) · [Catalog](catalog) · [Submit a manifest](CONTRIBUTING.md)
 

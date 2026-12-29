@@ -104,3 +104,46 @@ test "registry commands preserve pinned bytes and reject tampered exports" {
         assert !std.sys.Fs.exists("bad.json")?
     }
 }
+
+test "stream operations are limited to approved transports and one fixed request" {
+    for transport in ["serial","network"] {
+        let a = fixture_manifest().replace("virtual",transport).replace("text.prefix","line.request")
+        assert parse_adapter(a.replace("mV ","*IDN?")).is_some()
+        for bad in ["","  ","a\\nb","test\\r","bad\\u0000"] {
+            assert parse_adapter(a.replace("mV ",bad)).is_none()
+        }
+        for op in ["line.read","bridge.call"] {
+            assert parse_adapter(a.replace("line.request",op)).is_none()
+            assert parse_adapter(a.replace("line.request",op).replace("mV ","")).is_some()
+        }
+    }
+    for transport in ["virtual","ble","usb"] {
+        let a = fixture_manifest().replace("virtual",transport)
+        assert parse_adapter(a.replace("text.prefix","line.request")).is_none()
+        assert parse_adapter(a.replace("text.prefix","bridge.call").replace("mV ","")).is_none()
+    }
+}
+
+test "binary lengths and stream limits are canonical and transport specific" {
+    let source = fixture_manifest().replace("text.prefix","binary.request").replace("mV ","a500ff:4")
+    for transport in ["serial","network"] {
+        let raw = source.replace("virtual",transport)
+        assert parse_adapter(raw).is_some()
+        assert parse_adapter(raw.replace("a500ff:4","FF:2048")).is_some()
+        for bad in ["00",":2","gg:1","0:1","ff:1:1","ff:0","ff:01","ff:-1","ff:2049"] {
+            assert parse_adapter(raw.replace("a500ff:4",bad)).is_none()
+        }
+        let long = ""
+        for _ in 0..257 { long.push("00") }
+        assert parse_adapter(raw.replace("a500ff:4","${long}:1")).is_none()
+        for op in ["line.stream","binary.read"] {
+            let passive = raw.replace("binary.request",op)
+            assert parse_adapter(passive.replace("a500ff:4","16")).is_some()
+            for count in ["0","1.5","01","2049","-2"] {
+                assert parse_adapter(passive.replace("a500ff:4",count)).is_none()
+            }
+            assert parse_adapter(passive.replace("a500ff:4","17")).is_some() == (op == "binary.read")
+        }
+    }
+    for other in ["virtual","usb","ble"] { assert parse_adapter(source.replace("virtual",other)).is_none() }
+}
