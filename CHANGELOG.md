@@ -1,12 +1,18 @@
 # Changelog
 
+## 0.5.0 preview
+
+- Added four catalog entries covering USB fields, a passive serial reader, a fixed TCP request and the sample bridge.
+- Added validation for binary frames and bounded line streams. The [synthetic probe](examples/framed-probe.json) remains outside the catalog.
+- Added case-insensitive search, candidate review, update discovery and digest-approved upgrades.
+
 ## 0.4.0 preview
 
 Blood tests now cover pinned installation, export, byte preservation and rejection of tampered files in an isolated filesystem. Build directly with the Blood CLI. The v2 catalog format and index bytes are unchanged.
 
 ## 0.3.0 preview
 
-- Replaced the Python catalog utility with a Blood CLI and reusable validation module.
+- Introduced a Blood CLI and a reusable validation module.
 - Introduced manifest v2 with explicit operation bindings, three bundled definitions and a portable virtual example.
 - Added deterministic catalog checks, local installation and tamper detection to continuous integration.
 

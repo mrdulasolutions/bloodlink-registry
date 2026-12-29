@@ -59,6 +59,7 @@ Run these after `./bloodlink-registry` in the registry checkout. All file paths 
 |---|---|
 | `list` | Installed definitions, including the three bundled IDs |
 | `search [TERM]` | ASCII case-insensitive substring search across compact JSON for every record of the active catalog |
+| `research PUBLIC_MODEL` | Match a public model against the local catalog and prepare searches for the agent |
 | `review ID` | Show an active catalog candidate and the SHA-256 of its exact bytes before installation or upgrade |
 | `updates` | List installed community IDs with higher numeric versions in the active catalog and matching transports |
 | `upgrade ID SHA256` | Activate the reviewed candidate after checking the exact digest, ID, transport and version |

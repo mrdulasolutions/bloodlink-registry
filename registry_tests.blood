@@ -124,6 +124,36 @@ test "stream operations are limited to approved transports and one fixed request
     }
 }
 
+test "upgrades select only reviewed higher versions and fail closed on changed bytes" {
+    provide { std.sys.MemFs } {
+        let first = fixture_manifest().replace("1.0.0","1.9.0")
+        let second = first.replace("1.9.0","1.10.0").replace("mV ","mV:")
+        let pin = registry_digest(second)
+        let _ = install_definition(first,"")?
+        std.sys.Fs.make_dir_all("catalog")?
+        std.sys.write_text("catalog/meter.json",second)?
+        let _ = rebuild_index("catalog")?
+        assert registry_command(["search","METER"])?.contains("1.10.0")
+        assert registry_command(["review","meter"])?.contains(pin)
+        assert registry_command(["updates"])?.contains("1.9.0")
+        assert registry_command(["upgrade","meter","wrong"])?.starts_with("Error:")
+        assert registered_bytes("meter")? == first
+        assert registry_command(["upgrade","meter",pin.clone()])?.contains("1.10.0")
+        assert registered_bytes("meter")? == second
+        assert registry_command(["updates"])? == "[]"
+        assert registry_command(["upgrade","meter",pin.clone()])?.starts_with("Error:")
+        std.sys.write_text("catalog/meter.json",first)?
+        let _ = rebuild_index("catalog")?
+        assert registry_command(["upgrade","meter",registry_digest(first)])?.starts_with("Error:")
+        let changed = first.replace("1.9.0","2.0.0").replace("virtual","network")
+        std.sys.write_text("catalog/meter.json",changed)?
+        let _ = rebuild_index("catalog")?
+        assert registry_command(["upgrade","meter",registry_digest(changed)])?.starts_with("Error:")
+        std.sys.write_text(".local/registry/versions/$pin.json",first)?
+        assert load_adapter("meter")?.is_none()
+    }
+}
+
 test "binary lengths and stream limits are canonical and transport specific" {
     let source = fixture_manifest().replace("text.prefix","binary.request").replace("mV ","a500ff:4")
     for transport in ["serial","network"] {

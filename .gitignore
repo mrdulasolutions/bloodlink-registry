@@ -1,19 +1,9 @@
 .blood/
-*.exe
-*.dll
-*.pdb
-*.lib
-*.exp
 *.o
-*.obj
-/bloodlink
 
-node_modules/
 .local/
 .env*
 !.env.example
-.venv/
-__pycache__/
 
 /bloodlink-registry
 /dist/

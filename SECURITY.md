@@ -8,4 +8,4 @@ Use [GitHub private vulnerability reporting](https://github.com/mrdulasolutions/
 - Trust a reviewed validator and an independent snapshot digest. No publisher signatures, ownership checks or source attestations are implied by a valid hash.
 - Keep the working directory private. A process with write access can alter manifests and pins, replace a binary or change files during validation. Use an isolated checkout on shared systems.
 - Static symlink checks and size limits assume a stable filesystem. The registry is a local single-writer tool. Do not use a directory controlled by another user as a live installation root.
-- Local installation supports declarative operations. Review the behavior of each binding even for a correctly hashed file.
+- Local installation supports declarative operations. Review fixed binary and text commands, bridge input validation and potential side effects before granting runtime access. Compare every new version with the installed definition before approving its digest.

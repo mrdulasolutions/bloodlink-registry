@@ -1,34 +1,19 @@
 # BloodLink Registry
 
-[Linux downloads](https://github.com/mrdulasolutions/bloodlink-registry/releases) · [Changelog](CHANGELOG.md)
+[![Language Blood](https://img.shields.io/badge/language-Blood-b4233b)](https://github.com/anomalyco/blood)
+[![Checks](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml/badge.svg)](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml)
 
-**Distribute a device integration as a small, reviewable manifest.** The registry checks each operation, builds a reproducible index and lets a BloodLink installation resolve a capability to a supported handler. The validator and CLI are written in Blood.
+**Find, review and distribute hardware adapters for BloodLink.** Each definition maps capability names to operations the runtime understands. The registry validator, index builder and upgrade tools are written in Blood. Device addresses and permissions stay with the [runtime owner](https://github.com/mrdulasolutions/bloodlink/blob/main/docs/connections.md).
+
+[Catalog](#catalog) · [Manifest specification](REGISTRY.md) · [SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Contribute](CONTRIBUTING.md) · [Releases](https://github.com/mrdulasolutions/bloodlink-registry/releases)
+
+## Quickstart
 
 Run `./bloodlink-registry research "Acme Meter 42"` with a public product name. It checks the local catalog for matching names and IDs and returns web, repository and manual searches for the agent. Review candidate operations against primary sources even when the name matches. An empty result still provides a research plan for building a new adapter.
 
-[![Checks](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml/badge.svg)](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml)
-[Runtime](https://github.com/mrdulasolutions/bloodlink) · [Adapter SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Specification](REGISTRY.md) · [Catalog](catalog) · [Submit a manifest](CONTRIBUTING.md)
+If you already use BloodLink, run `./bloodlink registry` from the runtime checkout in place of `./bloodlink-registry`. Each checkout has its own private installation directory.
 
-## What an adapter does
-
-A developer publishes an action such as `humidity.read`. The [room sensor example](examples/room-sensor.json) binds that action to a scale factor. A client supplies `4825` and the runtime returns `48.25`. The same definition can be exercised without hardware. It makes no claim about an actual humidity measurement.
-
-```mermaid
-flowchart LR
-    A[SDK draft and fixtures] --> B[Manifest review]
-    B --> C[Indexed snapshot]
-    C --> D[Local registry]
-    D --> E[BloodLink runtime]
-    E --> F[CLI or agent]
-```
-
-A new virtual adapter can use the existing operations without runtime edits. A USB adapter can also expose one of four descriptor fields from an approved selector through `usb.field`. New physical protocols need separately reviewed transport code. Installation grants no device permissions.
-
-The [USB label example](examples/usb-label.json) shows a physical adapter built from existing operations. Its only selectors are `product` and `vendor_id`. The host must approve the device before a live read.
-
-## Try the registry
-
-Already have the [BloodLink runtime](https://github.com/mrdulasolutions/bloodlink)? Use its registry commands from the runtime directory. To build this standalone validator, use Linux, [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), a compatible Clang. No Python, Bluetooth controller, cloud account or device is required.
+To build the standalone tool, use macOS or Linux, Git, Clang 16+ and [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26).
 
 ```sh
 git clone https://github.com/mrdulasolutions/bloodlink-registry.git
@@ -36,37 +21,43 @@ cd bloodlink-registry
 blood check
 blood test
 blood build --opt 1 -o bloodlink-registry
-./bloodlink-registry search temperature
-./bloodlink-registry inspect examples/room-sensor.json
-./bloodlink-registry install examples/room-sensor.json
-./bloodlink-registry show room-sensor
+./bloodlink-registry check
+./bloodlink-registry search serial
+./bloodlink-registry review serial-reader
+./bloodlink-registry install serial-reader
+./bloodlink-registry show serial-reader
 ```
 
-The install writes into this checkout's ignored `.local/registry/`. To call the adapter from your agent, install the same file in your runtime checkout. The standalone validator does not invoke capabilities.
+Review the manifest and digest before installation. The standalone tool writes only to this checkout's registry. To expose an adapter to an agent, install it in the [runtime](https://github.com/mrdulasolutions/bloodlink) workspace and grant access to a named connection. The registry itself never opens a device.
 
 ## Catalog
 
-| Definition | Transport | Declared operations |
-|---|---|---|
-| [demo-sensor](catalog/demo-sensor.json) | Virtual | Convert tenths to units and report the temperature unit |
-| [linux-usb](catalog/linux-usb.json) | USB | Describe the selected device through Linux |
-| [mentra-live](catalog/mentra-live.json) | BLE | Read battery and readiness, inspect the device |
+| Adapter | Transport | Capabilities | Availability |
+|---|---|---|---|
+| [desk-inventory](catalog/desk-inventory.json) | USB | Product label and vendor ID | Install |
+| [lamp-bridge](catalog/lamp-bridge.json) | TCP | Read and change the example bridge's brightness | Install |
+| [serial-reader](catalog/serial-reader.json) | Serial | Read one line | Install |
+| [tcp-instrument](catalog/tcp-instrument.json) | TCP | Send a fixed identification request | Install |
+| [linux-usb](catalog/linux-usb.json) | USB | Inspect Linux descriptors | Bundled |
+| [mentra-live](catalog/mentra-live.json) | BLE | Battery, readiness and service inspection on macOS and Linux | Bundled |
+| [demo-sensor](catalog/demo-sensor.json) | Virtual | Convert tenths to units and report a label | Bundled |
 
-The catalog records contracts. Verify support on your host and firmware with the runtime. A release can pin an older, reviewed catalog than the latest GitHub branch.
+The [framed probe](examples/framed-probe.json), [USB label](examples/usb-label.json) and [room sensor](examples/room-sensor.json) are additional examples outside the catalog. The probe demonstrates fixed binary frames and bounded streaming. Its protocol is synthetic. Use the [SDK fixtures](https://github.com/mrdulasolutions/bloodlink-sdk/tree/main/examples/protocol) to rehearse decoding offline.
+
+## Review an upgrade
+
+```sh
+./bloodlink-registry updates
+./bloodlink-registry show ADAPTER_ID
+./bloodlink-registry review ADAPTER_ID
+./bloodlink-registry upgrade ADAPTER_ID REVIEWED_SHA256
+./bloodlink-registry verify ADAPTER_ID
+```
+
+Replace the placeholders with an installed community ID and the exact digest of the reviewed candidate. Compare the capabilities, command bytes and possible effects before approving the change. Upgrades require a higher numeric version and the same ID and transport. A new manifest invalidates existing named grants in the runtime. The owner must decide which capabilities to grant again.
 
 ## Trust a snapshot
 
-```sh
-./bloodlink-registry check
-git rev-parse HEAD
-```
+`./bloodlink-registry check` rebuilds the expected index in memory, compares it with the on-disk index and prints its SHA-256. For independent verification run `./bloodlink-registry check catalog TRUSTED_SHA256` with a digest obtained through a trusted channel. A digest alone cannot establish authorship.
 
-The first command reconstructs the index and prints its SHA-256. For authenticity, compare it with a digest from an independently trusted release. Supply that digest explicitly with `./bloodlink-registry check catalog DIGEST`. Hashing a directory you just downloaded establishes consistency only.
-
-| Task | Guide |
-|---|---|
-| Publish an adapter or change a version | [Contribution checklist](CONTRIBUTING.md) |
-| Validate fields, IDs and operations | [Manifest v2](REGISTRY.md#manifest-v2) |
-| Understand indexing and installation | [Registry commands](REGISTRY.md#commands) |
-| Review permission boundaries or report a problem | [Security](SECURITY.md) |
-| Understand the migration from metadata-only manifests | [Changelog](CHANGELOG.md) |
+The runtime can pin a different catalog revision from the latest branch. See [command details](REGISTRY.md#commands), [security guidance](SECURITY.md), [changelog](CHANGELOG.md) and [contribution procedure](CONTRIBUTING.md).
