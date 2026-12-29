@@ -1,0 +1,11 @@
+{
+  "schema": 2,
+  "id": "room-sensor",
+  "version": "1.0.0",
+  "name": "Room sensor",
+  "transport": "virtual",
+  "actions": [
+    {"id": "humidity.read", "op": "number.scale", "value": "100"},
+    {"id": "unit.read", "op": "literal", "value": "% RH"}
+  ]
+}

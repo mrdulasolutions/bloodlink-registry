@@ -1,14 +1,11 @@
 # Security and privacy
 
-## Reporting a vulnerability
+Use [GitHub private vulnerability reporting](https://github.com/mrdulasolutions/bloodlink-registry/security/advisories/new). Include a commit ID, a synthetic manifest, expected behavior and the observed failure. Keep credentials, device addresses and private readings out of reports.
 
-Use [GitHub private vulnerability reporting](https://github.com/mrdulasolutions/bloodlink-registry/security/advisories/new) for this repository. Include the affected commit, environment, a minimal sanitized reproduction and the impact. Avoid public issues for undisclosed vulnerabilities. Never submit credentials, device addresses, raw recordings or access grants.
+## Boundaries
 
-## Trust boundaries
-
-- Use a trusted checkout. SDK drafts and tests contain executable Python. Review them before running them.
-- Treat device names, research notes and community metadata as untrusted input. Verify an index digest against an independently trusted value. A hash alone does not identify the author.
-- A BLE address selects a peripheral. It does not prove its identity. The runtime validates service characteristics before sending a telemetry request.
-- MCP clients share the project's grant. An agent with shell access runs as the local user and can bypass application-level controls. Scope access to a trusted operating-system account.
-- The device workflow keeps local snapshots and research in .local. Revocation prevents further authorized reads through the runtime, while saved data remains on disk. An agent may forward tool results to its provider.
-- Review public manifest fields, author identity and PR text before submission. Report which capabilities are documented, tested offline and verified on hardware separately.
+- Manifests are untrusted data. The Blood validator recognizes a fixed operation vocabulary. Driver code and device permissions belong to the runtime.
+- Trust a reviewed validator and an independent snapshot digest. No publisher signatures, ownership checks or source attestations are implied by a valid hash.
+- Keep the working directory private. A process with write access can alter manifests and pins, replace a binary or change files during validation. Use an isolated checkout on shared systems.
+- Static symlink checks and size limits assume a stable filesystem. The registry is a local single-writer tool. Do not use a directory controlled by another user as a live installation root.
+- Local installation supports declarative operations. Review the behavior of each binding even for a correctly hashed file.

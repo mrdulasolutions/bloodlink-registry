@@ -1,0 +1,11 @@
+{
+  "schema": 2,
+  "id": "usb-label",
+  "version": "1.0.0",
+  "name": "USB product label",
+  "transport": "usb",
+  "actions": [
+    {"id":"label.read","op":"usb.field","value":"product"},
+    {"id":"vendor.read","op":"usb.field","value":"vendor_id"}
+  ]
+}

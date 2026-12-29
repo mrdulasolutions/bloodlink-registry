@@ -1,0 +1,89 @@
+namespace bloodlink
+
+fn fixture_manifest() -> str {
+    r#"{"schema":2,"id":"meter","version":"1.0.0","name":"Meter","transport":"virtual","actions":[{"id":"display","op":"text.prefix","value":"mV "}]}"#
+}
+
+test "identifier rejects path traversal and reserved index" {
+    for key in ["", "../file", "0bad", "index", "a/b", "a.b", "-prefix", "foo_bar", "a b"] {
+        assert !valid_adapter_id(key)
+    }
+    assert valid_adapter_id("sensor-2")
+}
+
+test "schema rejects unknown and duplicate keys" {
+    let data = fixture_manifest()
+    assert parse_adapter(data).is_some()
+    assert parse_adapter(data.replace("\"schema\":2", "\"schema\":1")).is_none()
+    assert parse_adapter(data.replace("\"schema\":2", "\"schema\":2,\"schema\":2")).is_none()
+    assert parse_adapter(data.replace("\"schema\":2", "\"schema\":2,\"command\":\"not permitted\"")).is_none()
+    assert parse_adapter(data.replace("1.0.0","1.00.0")).is_none()
+}
+
+test "hardware operations require reserved ID and matching transport" {
+    let data = fixture_manifest().replace("mV ", "")
+    for op in ["shell", "ble.battery", "ble.status", "ble.inspect", "usb.describe"] {
+        assert parse_adapter(data.replace("text.prefix",op)).is_none()
+    }
+    let usb = data.replace("text.prefix","usb.describe").replace("meter","linux-usb")
+    assert parse_adapter(usb).is_none()
+    assert parse_adapter(usb.replace("virtual","usb")).is_some()
+}
+
+test "scale has a positive bounded divisor" {
+    let data = fixture_manifest().replace("text.prefix", "number.scale")
+    for invalid in ["", "-1", "1.2", "0", "1e3", "010", "1000000001"] {
+        assert parse_adapter(data.replace("mV ", invalid)).is_none()
+    }
+    assert parse_adapter(data.replace("mV ","10")).is_some()
+}
+
+test "catalog index covers exact bytes and membership" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("catalog")?
+        std.sys.write_text("catalog/meter.json",fixture_manifest())?
+        let pin = rebuild_index("catalog")?
+        assert pin.len() == 64
+        assert catalog_valid("catalog",pin)?
+        assert !catalog_valid("catalog","wrong")?
+        std.sys.write_text("catalog/meter.json",fixture_manifest().replace("Meter","Other"))?
+        assert !catalog_valid("catalog",pin)?
+        let pin2 = rebuild_index("catalog")?
+        std.sys.write_text("catalog/unexpected.json",fixture_manifest())?
+        assert !catalog_valid("catalog",pin2)?
+        assert rebuild_index("catalog")?.starts_with("Error:")
+    }
+}
+
+test "install round trip is immutable and detects changed local files" {
+    provide { std.sys.MemFs } {
+        let data = fixture_manifest()
+        assert install_definition(data,"bad")?.starts_with("Error:")
+        assert load_adapter("meter")?.is_none()
+        assert !install_definition(data,registry_digest(data))?.starts_with("Error:")
+        assert !install_definition(data,"")?.starts_with("Error:")
+        assert install_definition(data.replace("Meter","Other"),"")?.starts_with("Error:")
+        assert list_adapters()?.len() == 1
+        assert load_adapter("meter")?.is_some()
+        std.sys.write_text(".local/registry/meter.json",data.replace("mV ","V"))?
+        assert load_adapter("meter")?.is_none()
+    }
+}
+
+test "third party files cannot claim a built-in ID" {
+    provide { std.sys.MemFs } {
+        assert install_definition(fixture_manifest().replace("meter","mentra-live"),"")?.starts_with("Error:")
+    }
+}
+
+test "USB field selectors are fixed literals on USB only" {
+    let base = fixture_manifest().replace("text.prefix","usb.field")
+    assert parse_adapter(base.replace("mV ","product")).is_none()
+    let usb = base.replace("virtual","usb")
+    for key in ["vendor_id","product_id","product","interfaces"] {
+        assert parse_adapter(usb.replace("mV ",key)).is_some()
+    }
+    for key in ["serial","../product","/sys","idVendor","","PRODUCT"] {
+        assert parse_adapter(usb.replace("mV ",key)).is_none()
+    }
+}

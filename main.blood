@@ -1,0 +1,9 @@
+namespace bloodlink
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let reply = registry_command(std.os.args())?
+        std.sys.Stdio.write_out("${reply}\n")?
+        if reply.starts_with("Error:") { 1 } else { 0 }
+    }
+}

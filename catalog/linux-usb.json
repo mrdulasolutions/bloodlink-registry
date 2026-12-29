@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "linux-usb",
+  "version": "0.3.0",
+  "name": "Linux USB descriptors",
+  "transport": "usb",
+  "actions": [
+    {"id":"device.inspect","op":"usb.describe","value":""}
+  ]
+}

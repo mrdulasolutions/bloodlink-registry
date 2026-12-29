@@ -1,8 +1,12 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "mentra-live",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "name": "Mentra Live",
   "transport": "ble",
-  "actions": ["devices", "inspect", "mentra", "status"]
+  "actions": [
+    {"id":"battery.read","op":"ble.battery","value":""},
+    {"id":"status.read","op":"ble.status","value":""},
+    {"id":"device.inspect","op":"ble.inspect","value":""}
+  ]
 }

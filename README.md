@@ -1,66 +1,66 @@
-# BloodLink registry
+# BloodLink Registry
 
-A public catalog of device manifests for [BloodLink](https://github.com/mrdulasolutions/bloodlink). Each record describes a device, its transport and the actions its adapter declares. A pinned index lets clients verify the exact files they reviewed.
+**Distribute a device integration as a small, reviewable manifest.** The registry checks each operation, builds a reproducible index and lets a BloodLink installation resolve a capability to a supported handler. The validator and CLI are written in Blood.
 
 [![Checks](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml/badge.svg)](https://github.com/mrdulasolutions/bloodlink-registry/actions/workflows/checks.yml)
-[Runtime](https://github.com/mrdulasolutions/bloodlink) · [Adapter SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Index](catalog/index.json) · [Manifest format](REGISTRY.md#format-and-limits) · [Contribute](CONTRIBUTING.md)
+[Runtime](https://github.com/mrdulasolutions/bloodlink) · [Adapter SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Specification](REGISTRY.md) · [Catalog](catalog) · [Submit a manifest](CONTRIBUTING.md)
 
-## Available adapters
+## What an adapter does
 
-| Device | Transport | Declared actions | Live support |
-|---|---|---|---|
-| [Mentra Live](catalog/mentra-live.json) | Bluetooth LE | `devices`, `inspect`, `mentra`, `status` | [Bundled Linux driver](https://github.com/mrdulasolutions/bloodlink#connect-your-glasses) |
+A developer publishes an action such as `humidity.read`. The [room sensor example](examples/room-sensor.json) binds that action to a scale factor. A client supplies `4825` and the runtime returns `48.25`. The same definition can be exercised without hardware. It makes no claim about an actual humidity measurement.
 
-Installing metadata never grants hardware access or loads code. Each runtime release selects a reviewed snapshot. The current main branch can contain newer submissions.
-
-## Search from BloodLink
-
-After the [runtime quickstart](https://github.com/mrdulasolutions/bloodlink#quickstart), run these in the runtime checkout. No registry clone or glasses required.
-
-```sh
-./bloodlink search mentra
-./bloodlink update
-./bloodlink install mentra-live
-./bloodlink registry show mentra-live
+```mermaid
+flowchart LR
+    A[SDK draft and fixtures] --> B[Manifest review]
+    B --> C[Indexed snapshot]
+    C --> D[Local registry]
+    D --> E[BloodLink runtime]
+    E --> F[CLI or agent]
 ```
 
-`search` uses the active snapshot. `registry list` shows installed records. The Mentra driver already ships with the runtime, so installation returns its existing entry.
+A new virtual adapter can use the existing operations without runtime edits. A USB adapter can also expose one of four descriptor fields from an approved selector through `usb.field`. New physical protocols need separately reviewed transport code. Installation grants no device permissions.
 
-## Verify a checkout
+The [USB label example](examples/usb-label.json) shows a physical adapter built from existing operations. Its only selectors are `product` and `vendor_id`. The host must approve the device before a live read.
 
-Use Git and Python 3.11+ on Linux.
+## Try the registry
+
+Already have the [BloodLink runtime](https://github.com/mrdulasolutions/bloodlink)? Use its registry commands from the runtime directory. To build this standalone validator, use Linux, [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), a compatible Clang and GNU Make. No Python, Bluetooth controller, cloud account or device is required.
 
 ```sh
 git clone https://github.com/mrdulasolutions/bloodlink-registry.git
 cd bloodlink-registry
-python3 check.py
-python3 -m unittest
+make test
+./bloodlink-registry search temperature
+./bloodlink-registry inspect examples/room-sensor.json
+./bloodlink-registry install examples/room-sensor.json
+./bloodlink-registry show room-sensor
+```
+
+The install writes into this checkout's ignored `.local/registry/`. To call the adapter from your agent, install the same file in your runtime checkout. The standalone validator does not invoke capabilities.
+
+## Catalog
+
+| Definition | Transport | Declared operations |
+|---|---|---|
+| [demo-sensor](catalog/demo-sensor.json) | Virtual | Convert tenths to units and report the temperature unit |
+| [linux-usb](catalog/linux-usb.json) | USB | Describe the selected device through Linux |
+| [mentra-live](catalog/mentra-live.json) | BLE | Read battery and readiness, inspect the device |
+
+The catalog records contracts. Verify support on your host and firmware with the runtime. A release can pin an older, reviewed catalog than the latest GitHub branch.
+
+## Trust a snapshot
+
+```sh
+./bloodlink-registry check
 git rev-parse HEAD
 ```
 
-The checker rebuilds the index in a temporary directory, compares its exact bytes and validates each record. It prints the index SHA-256. Validate the revision and digest through a trusted channel before supplying them to `./bloodlink update --revision COMMIT --sha256 DIGEST` in the runtime.
+The first command reconstructs the index and prints its SHA-256. For authenticity, compare it with a digest from an independently trusted release. Supply that digest explicitly with `./bloodlink-registry check catalog DIGEST`. Hashing a directory you just downloaded establishes consistency only.
 
-## Submit an adapter
-
-Develop and test a draft using the [SDK](https://github.com/mrdulasolutions/bloodlink-sdk#start-your-own-adapter). Review each declared action and remove unsupported capabilities. Keep private identifiers, logs, credentials and personal data out of every public field.
-
-### With the runtime
-
-Run `./bloodlink publish path/to/manifest.json` to preview a new ID locally. Check the proposed repository, manifest and digest. Adding `--submit` explicitly authorizes a public GitHub submission. It requires Git, an authenticated GitHub CLI and push access to your fork or the upstream repo. The command creates a fork if needed, pushes a branch and opens a pull request. Add compatibility notes and evidence to the PR before review.
-
-### With Git
-
-Fork this repository, create a branch and add `catalog/<id>.json`. Update the index from the registry root.
-
-```sh
-stage=$(mktemp -d)
-for file in catalog/*.json; do
-  if [ "$file" != catalog/index.json ]; then cp "$file" "$stage/"; fi
-done
-python3 registry.py index "$stage"
-cp "$stage/index.json" catalog/index.json
-python3 check.py
-python3 -m unittest
-```
-
-Submit the record and index together. Use this manual path for revisions to existing IDs. If CI reports an index mismatch, rebase onto main and repeat the index step. See [catalog operations](REGISTRY.md) for offline exchange and [security guidance](SECURITY.md) for trust boundaries.
+| Task | Guide |
+|---|---|
+| Publish an adapter or change a version | [Contribution checklist](CONTRIBUTING.md) |
+| Validate fields, IDs and operations | [Manifest v2](REGISTRY.md#manifest-v2) |
+| Understand indexing and installation | [Registry commands](REGISTRY.md#commands) |
+| Review permission boundaries or report a problem | [Security](SECURITY.md) |
+| Understand the migration from metadata-only manifests | [Changelog](CHANGELOG.md) |

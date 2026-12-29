@@ -1,22 +1,22 @@
-# Contributing to bloodlink-registry
+# Contributing a device definition
 
-[Runtime](https://github.com/mrdulasolutions/bloodlink) · [SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Registry](https://github.com/mrdulasolutions/bloodlink-registry)
+[Runtime](https://github.com/mrdulasolutions/bloodlink) · [SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Manifest v2](REGISTRY.md#manifest-v2)
 
-Choose the runtime for live device behavior, the SDK for drafting and testing, and the registry for public catalog entries. The runtime bundles compatible copies of the SDK and registry helpers. When changing a shared interface, link the corresponding updates and test both checkouts.
-
-## Before opening a pull request
-
-Follow the [setup guide](README.md) in a clean checkout. Use a topic branch and run the same checks as [CI](.github/workflows/checks.yml).
+1. Fork the registry and create a topic branch. Develop a draft with the SDK. Test each action with known inputs, malformed data and boundary cases.
+2. Add `catalog/<id>.json`. Start with [room-sensor](examples/room-sensor.json) for a virtual example. Use a stable ID and bump the version when behavior changes.
+3. Run the following from the root of a reviewed checkout.
 
 ```sh
-python3 check.py
-python3 -m unittest
+make index
+make test
+git diff -- catalog/index.json
 ```
 
-For a catalog addition, include only the reviewed record and rebuilt index. Supply a link to driver source, supported firmware, permissions, test method and limitations. Use a version bump for changes to an existing ID. Maintain the [catalog table](README.md#available-adapters) when publishing a release.
+4. Check that only your definition and its digest changed. Include the manifest and index in your pull request. If the index changed upstream, rebase before rebuilding.
+5. Describe expected outputs, limitations, source references, required permissions, and how tests were run. Distinguish synthetic fixtures from observations on hardware. Never include device addresses, serial numbers, raw capture data or secrets.
 
-Review `git diff --cached` before pushing. Replace real addresses, recordings and device logs with synthetic data. Do not commit .local, credentials, access grants, virtual environments or private device profiles.
+## Review criteria
 
-## Review
+A maintainer reviews the declared behavior and runs a trusted validator against the proposed files. The CI workflow uses the repository's code, so edits to validation logic require independent review. Submit new hardware operations separately to the runtime, with fixtures, explicit access checks and a driver. A registry pull request alone cannot enable a new transport.
 
-Describe the user-visible change, the tests you ran and any remaining limitations. Link related pull requests in the other repos. Keep security reports private using [these instructions](SECURITY.md).
+Report vulnerabilities through [the private channel](SECURITY.md).
