@@ -11,7 +11,7 @@
 
 Run `./bloodlink-registry research "Acme Meter 42"` with a public product name. It checks the local catalog for matching names and IDs and returns web, repository and manual searches for the agent. Review candidate operations against primary sources even when the name matches. An empty result still provides a research plan for building a new adapter.
 
-If you already use BloodLink, run `./bloodlink registry` from the runtime checkout in place of `./bloodlink-registry`. Each checkout has its own private installation directory.
+If you already use BloodLink, run `./bloodlink registry` from the runtime checkout for catalog operations. Use the standalone registry here to validate optional review packages. Each checkout has its own private installation directory.
 
 To build the standalone tool, use macOS or Linux, Git, Clang 16+ and [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26).
 
@@ -59,5 +59,15 @@ Replace the placeholders with an installed community ID and the exact digest of 
 ## Trust a snapshot
 
 `./bloodlink-registry check` rebuilds the expected index in memory, compares it with the on-disk index and prints its SHA-256. For independent verification run `./bloodlink-registry check catalog TRUSTED_SHA256` with a digest obtained through a trusted channel. A digest alone cannot establish authorship.
+
+### Review an optional adapter package
+
+Each catalog definition can include a companion directory at `packages/<id>/`. The standalone `check` command looks beside the selected catalog and checks every package it finds. Catalogs without packages remain valid. The index digest still covers only the catalog, so review companion files separately.
+
+- `README.md` explains operations, effects, and limitations.
+- `permissions.json` lists the adapter ID, transport, and exact actions in catalog order. It grants no access.
+- `fixtures.json` contains synthetic examples for every declared action.
+
+The registry checks file layout, JSON structure, and action coverage. To verify expected outputs offline, run `bloodlink-sdk test-file catalog/<id>.json packages/<id>/fixtures.json` with the [SDK](https://github.com/mrdulasolutions/bloodlink-sdk), replacing `<id>` with the adapter ID. See [package review instructions](CONTRIBUTING.md#optional-review-package) for the exact format and privacy checks.
 
 The runtime can pin a different catalog revision from the latest branch. See [command details](REGISTRY.md#commands), [security guidance](SECURITY.md), [changelog](CHANGELOG.md) and [contribution procedure](CONTRIBUTING.md).

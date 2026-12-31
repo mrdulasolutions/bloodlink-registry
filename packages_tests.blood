@@ -1,0 +1,118 @@
+namespace bloodlink
+
+priv const SCOPE_ACTIONS: str = r#"[{"id":"ch1.scale.read","op":"line.request","value":":CHANnel1:SCALe?"},{"id":"identity.read","op":"line.request","value":"*IDN?"}]"#
+priv const SCALE_CASE: str = r#"{"action":"ch1.scale.read","input":"0.125\r\n","expected":"0.125"}"#
+priv const ID_CASE: str = r#"{"action":"identity.read","input":"example\n","expected":"example"}"#
+
+priv fn sample_catalog(dir: str) -> str needs {std.sys.Fs} fails {std.sys.IoError, std.Malformed} {
+    std.sys.Fs.make_dir_all(dir)?
+    let data = "{\"schema\":2,\"id\":\"scope\",\"version\":\"1.0.0\",\"name\":\"Scope\",\"transport\":\"network\",\"actions\":$SCOPE_ACTIONS}"
+    std.sys.write_text("$dir/scope.json",data)?
+    std.sys.write_text("$dir/meter.json",fixture_manifest())?
+    rebuild_index(dir)?
+}
+
+priv fn sample_package(root: str) needs {std.sys.Fs} fails {std.sys.IoError} {
+    let dir="$root/scope"
+    std.sys.Fs.make_dir_all(dir)?
+    std.sys.write_text("$dir/README.md","# Example scope\n\nTwo fixed requests with synthetic replies.\n")?
+    std.sys.write_text("$dir/permissions.json","{\"adapter\":\"scope\",\"transport\":\"network\",\"actions\":$SCOPE_ACTIONS}")?
+    std.sys.write_text("$dir/fixtures.json","[$SCALE_CASE,$ID_CASE]")?
+}
+
+test "registry check accepts optional packages without changing a catalog pin" {
+    provide {std.sys.MemFs} {
+        let pin=sample_catalog("catalog")?
+        assert pin.len()==64 && registry_cli(["check"])?==pin
+        sample_package("packages")?
+        assert registry_cli(["check"])?==pin
+        assert registry_cli(["check","catalog",pin.clone()])?==pin
+        assert registry_cli(["check","catalog","wrong"])?.starts_with("Error:")
+        std.sys.write_text("packages/scope/fixtures.json","[$SCALE_CASE,$ID_CASE,$SCALE_CASE]")?
+        assert registry_cli(["check"])?==pin
+        std.sys.write_text("packages/scope/README.md","  \n")?
+        assert registry_cli(["check"])?.starts_with("Error:")
+        assert catalog_valid("catalog",pin)?
+        assert registry_cli(["review","scope"])?.contains(":CHANnel1:SCALe?")
+    }
+}
+
+test "registry check uses the packages beside the selected catalog only" {
+    provide {std.sys.MemFs} {
+        let pin=sample_catalog("snapshot/catalog")?
+        std.sys.write_text("packages","unrelated")?
+        assert registry_cli(["check","snapshot/catalog",pin.clone()])?==pin
+        sample_package("snapshot/packages")?
+        assert registry_cli(["check","snapshot/catalog/"])?==pin
+        std.sys.Fs.remove("snapshot/packages/scope/fixtures.json")?
+        assert registry_cli(["check","snapshot/catalog",pin])?.starts_with("Error:")
+    }
+}
+
+test "registry check rejects orphan packages, unexpected files, links and oversized metadata" {
+    provide {std.sys.MemFs} {
+        let _=sample_catalog("catalog")?
+        std.sys.write_text("packages","unexpected")?
+        assert registry_cli(["check"])?.starts_with("Error:")
+        std.sys.Fs.remove("packages")?
+        std.sys.Fs.symlink("missing","packages")?
+        assert registry_cli(["check"])?.starts_with("Error:")
+        std.sys.Fs.remove("packages")?
+        sample_package("packages")?
+        std.sys.Fs.rename("packages/scope","packages/unknown")?
+        assert registry_cli(["check"])?.starts_with("Error:")
+        std.sys.Fs.rename("packages/unknown","packages/scope")?
+        for path in ["packages/extra.md","packages/scope/dump.json"] {
+            std.sys.write_text(path,"unexpected")?
+            assert registry_cli(["check"])?.starts_with("Error:")
+            std.sys.Fs.remove(path)?
+        }
+        std.sys.Fs.symlink("scope","packages/meter")?
+        assert registry_cli(["check"])?.starts_with("Error:")
+        std.sys.Fs.remove("packages/meter")?
+        let file="packages/scope/README.md"
+        std.sys.write_text(file,std.text.repeat("x",65537))?
+        assert registry_cli(["check"])?.starts_with("Error:")
+        std.sys.Fs.rename(file,"packages/scope/other.md")?
+        assert registry_cli(["check"])?.starts_with("Error:")
+        std.sys.Fs.rename("packages/scope/other.md","other.md")?
+        std.sys.write_text("other.md","Valid text")?
+        std.sys.Fs.symlink("../../other.md",file)?
+        assert registry_cli(["check"])?.starts_with("Error:")
+    }
+}
+
+test "registry check requires the exact operations, transport and permission fields" {
+    provide {std.sys.MemFs} {
+        let _=sample_catalog("catalog")?
+        sample_package("packages")?
+        let file="packages/scope/permissions.json"
+        let data=std.sys.Fs.read_text(file)?
+        for bad in [data.replace("scope","meter"),data.replace("network","serial"),
+                    data.replace("*IDN?","RESET"),data.replace("line.request","line.read"),
+                    data.replace("identity.read","other.read"),data.replace(SCOPE_ACTIONS,"[]"),
+                    data.replace("\"actions\"","\"agent\":\"other\",\"actions\""),
+                    data.replace("\"op\"","\"grant\":true,\"op\""),
+                    data.replace("\"actions\"","\"actions\":[],\"actions\"")] {
+            std.sys.write_text(file,bad)?
+            assert registry_cli(["check"])?.starts_with("Error:")
+        }
+    }
+}
+
+test "registry check rejects incomplete, undeclared and malformed fixtures" {
+    provide {std.sys.MemFs} {
+        let _=sample_catalog("catalog")?
+        sample_package("packages")?
+        let file="packages/scope/fixtures.json"
+        let data=std.sys.Fs.read_text(file)?
+        for bad in ["[]","{}","[$SCALE_CASE]","[$ID_CASE,$ID_CASE]",
+                    data.replace("identity.read","other.read"),data.replace("\"expected\"","\"extra\""),
+                    data.replace("\"expected\"","\"note\":\"private\",\"expected\""),
+                    data.replace("\"0.125\"","123"),data.replace("example",std.text.repeat("x",4097)),
+                    "[$SCALE_CASE${std.text.repeat(",$ID_CASE",256)}]"] {
+            std.sys.write_text(file,bad)?
+            assert registry_cli(["check"])?.starts_with("Error:")
+        }
+    }
+}
