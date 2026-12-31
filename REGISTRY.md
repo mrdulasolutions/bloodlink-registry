@@ -23,7 +23,7 @@ A manifest is a UTF-8 JSON object up to 16 KiB. Every listed field is required. 
 | Field | Constraint |
 |---|---|
 | `schema` | Integer 2 |
-| `id` | 1–63 ASCII characters. Start with a lowercase letter, then lowercase letters, digits or hyphens. The index name is reserved |
+| `id` | 1–63 ASCII characters. Start with a lowercase letter, then lowercase letters, digits or hyphens. The names `index` and `mentra-live-sample` are reserved for internal use |
 | `version` | Three decimal components, each 1–7 digits without redundant leading zeros |
 | `name` | 1–80 printable ASCII characters excluding quotes and backslashes. Whitespace alone is invalid |
 | `transport` | `virtual`, `usb`, `ble`, `serial` or `network`. Declaring a transport never creates a new driver |
@@ -48,6 +48,8 @@ A manifest is a UTF-8 JSON object up to 16 KiB. Every listed field is required. 
 | `ble.inspect`, `ble.battery`, `ble.status` | Empty | Reserved for `mentra-live` with transport `ble` |
 
 All line, binary and bridge operations require transport `serial` or `network`. Each length or count is a decimal integer without leading zeros. See the [framed probe](examples/framed-probe.json) and [runtime session limits](https://github.com/mrdulasolutions/bloodlink/blob/main/docs/protocols.md). The owner binds an endpoint, reviewed manifest and capabilities in a [local connection](https://github.com/mrdulasolutions/bloodlink/blob/main/docs/connections.md). Neither endpoints nor credentials belong in the manifest. Calls can change device state. Review the fixed commands and the bridge's input validation before granting access.
+
+The [one-time media driver](https://github.com/mrdulasolutions/bloodlink/blob/main/docs/mentra.md#local-mac-sample-driver) is built into the Mac runtime. Its `ble.photo_once` and `ble.audio_once` operations cannot be supplied by a community manifest. The published `mentra-live` entry remains limited to inspection, battery and status.
 
 The trusted runtime interprets the table. A community entry cannot add arbitrary executables, scripts or writable BLE endpoints. An unknown operation is a validation failure.
 

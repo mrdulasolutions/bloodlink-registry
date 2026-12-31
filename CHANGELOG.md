@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 preview
+
+- Reject community definitions using the runtime's one-time media driver ID during validation, installation and catalog indexing.
+- Keep the existing telemetry manifest and catalog digest unchanged.
+
 ## 0.5.0 preview
 
 - Added four catalog entries covering USB fields, a passive serial reader, a fixed TCP request and the sample bridge.

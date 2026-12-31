@@ -44,6 +44,8 @@ Review the manifest and digest before installation. The standalone tool writes o
 
 The [framed probe](examples/framed-probe.json), [USB label](examples/usb-label.json) and [room sensor](examples/room-sensor.json) are additional examples outside the catalog. The probe demonstrates fixed binary frames and bounded streaming. Its protocol is synthetic. Use the [SDK fixtures](https://github.com/mrdulasolutions/bloodlink-sdk/tree/main/examples/protocol) to rehearse decoding offline.
 
+The [one-time camera and audio driver](https://github.com/mrdulasolutions/bloodlink/blob/main/docs/mentra.md#local-mac-sample-driver) ships in the Mac runtime. The registry reserves `mentra-live-sample` so a package cannot replace it. Installing the telemetry entry grants no camera or microphone access.
+
 ## Review an upgrade
 
 ```sh
