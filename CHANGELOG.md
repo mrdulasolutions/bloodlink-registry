@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Support the pinned Mentra Live media 1.0.0 manifest and synthetic JPEG, LC3 and stream status traces on macOS and Linux.
+- Publish the complete reference package and add offline `replay mentra-live-sample`. Reject modified permissions or failing reference fixtures during catalog checks.
+
 ## 0.5.1 preview
 
 - Reject community definitions using the runtime's one-time media driver ID during validation, installation and catalog indexing.

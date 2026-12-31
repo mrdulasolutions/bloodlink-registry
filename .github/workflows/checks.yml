@@ -34,6 +34,7 @@ jobs:
       - run: blood test
       - run: blood build --opt 1 -o bloodlink-registry
       - run: ./bloodlink-registry check
+      - run: ./bloodlink-registry replay mentra-live-sample
       - name: Package tested binaries and repository files
         run: |
           mkdir dist

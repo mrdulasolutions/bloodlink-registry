@@ -178,7 +178,7 @@ test "binary lengths and stream limits are canonical and transport specific" {
     for other in ["virtual","usb","ble"] { assert parse_adapter(source.replace("virtual",other)).is_none() }
 }
 
-test "a catalog or local installation cannot claim the runtime-only media ID" {
+test "a catalog or local installation cannot replace the reviewed media binding" {
     provide {std.sys.MemFs} {
         let raw=fixture_manifest().replace("meter","mentra-live-sample")
         assert parse_adapter(raw).is_none()

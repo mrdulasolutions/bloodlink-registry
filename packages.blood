@@ -15,14 +15,21 @@ priv fn package_text(path: str) -> str needs {std.sys.Fs} {
     bytes.to_str() ?? ""
 }
 
-// Check structure and coverage here. The SDK owns all protocol decoders and
-// checks whether each synthetic input actually produces the declared output.
+// Check coverage for every package. For the reference driver we also share
+// packet validation with the SDK so replay works in a registry checkout.
 priv fn package_coverage(a: Adapter, raw: str) -> bool {
     let .Ok(cases) = try std.json.decode<Vec<PackageFixture>>(raw) else { return false }
     if cases.is_empty() || cases.len()>256 { return false }
     let covered = std.Set.new<str>()
     for row in move cases {
         if row.input.len()>4096 { return false }
+        if a.id=="mentra-live-sample" {
+            for op in a.actions {
+                if op.id!=row.action {continue}
+                let got=media_replay(op.op,row.input)
+                if got.starts_with("Error:") || got!=row.expected {return false}
+            }
+        }
         let _ = covered.insert(move row.action)
     }
     if covered.len()!=a.actions.len() { return false }
@@ -73,6 +80,33 @@ priv fn check_packages(dir: str) -> str needs {std.sys.Fs} fails {std.sys.IoErro
 }
 
 fn registry_cli(args: Vec<str>) -> str needs {std.sys.Fs} fails {std.sys.IoError, std.Malformed} {
+    if args.len()==2 && args[0]=="replay" {
+        if args[1]!="mentra-live-sample" {return "Error: use the SDK for other adapter fixtures"}
+        let checked=registry_command(["check"])?
+        if checked.starts_with("Error:") {return move checked}
+        let problem=check_packages("catalog")?
+        if !problem.is_empty() {return move problem}
+        let root="packages/mentra-live-sample"
+        let .Ok(rows)=try std.json.decode<Vec<PackageFixture>>(package_text("$root/fixtures.json")) else {
+            return "Error: reference fixtures unavailable"
+        }
+        let .Some(a)=load_adapter(args[1])? else {return "Error: reference manifest missing"}
+        let results=Vec.new<str>()
+        for op in a.actions {
+            for row in rows {
+                if row.action==op.id {
+                    let result=media_replay(op.op,row.input)
+                    if result.starts_with("Error:") || result!=row.expected {return "Error: invalid media trace"}
+                    results.push(std.json.encode("${op.id} — $result"))
+                }
+            }
+        }
+        if results.len()!=rows.len() || results.len()<3 {return "Error: incomplete reference fixtures"}
+        return "{\"mode\":\"offline\",\"live_access\":false,\"passed\":true,\"results\":[${std.text.join(results,",")}]}"
+    }
+    if args.len()==1 && (args[0]=="--help" || args[0]=="help") {
+        return "${registry_command(args)?} | replay mentra-live-sample"
+    }
     let result = registry_command(args)?
     if !args.is_empty() && args[0]=="check" && !result.starts_with("Error:") {
         let error = check_packages(args.get_cloned(1) ?? "catalog") ?? "Error: cannot read package files"

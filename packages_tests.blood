@@ -116,3 +116,19 @@ test "registry check rejects incomplete, undeclared and malformed fixtures" {
         }
     }
 }
+
+test "registry replays the public Mentra media pack and rejects forged evidence" {
+    provide {std.sys.Host} {
+        let got=registry_cli(["replay","mentra-live-sample"])?
+        assert got.contains("offline") && got.contains("camera.capture") && got.contains("40 ms") && got.contains("streaming,stopped")
+        let .Some(a)=parse_adapter(SAMPLE_MANIFEST) else {assert false;return}
+        let input=std.sys.Fs.read_text("packages/mentra-live-sample/fixtures.json")?
+        assert package_coverage(a,input)
+        assert !package_coverage(a,input.replace("40 ms","50 ms"))
+        assert !package_coverage(a,input.replace("232331","232330"))
+        assert !package_coverage(a,input.replace("00a2f107","00a2f207"))
+        assert !package_coverage(a,input.replace("stopped","initializing"))
+        assert !package_coverage(a,input.replace("demo","someone-else"))
+        assert registry_cli(["replay","other"])?.starts_with("Error:")
+    }
+}

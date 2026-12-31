@@ -7,6 +7,10 @@
 
 [Catalog](#catalog) · [Manifest specification](REGISTRY.md) · [SDK](https://github.com/mrdulasolutions/bloodlink-sdk) · [Contribute](CONTRIBUTING.md) · [Releases](https://github.com/mrdulasolutions/bloodlink-registry/releases)
 
+## First example · Mentra Live
+
+Follow the [complete media example](packages/mentra-live-sample/README.md) to review one reference adapter, test three synthetic cases without hardware and request only the actions you want in chat. Start with `./bloodlink-registry replay mentra-live-sample` after building the CLI. The example includes a [manifest](catalog/mentra-live-sample.json), [permissions](packages/mentra-live-sample/permissions.json), [fixtures](packages/mentra-live-sample/fixtures.json) and a negative test you can reproduce.
+
 ## Quickstart
 
 Run `./bloodlink-registry research "Acme Meter 42"` with a public product name. It checks the local catalog for matching names and IDs and returns web, repository and manual searches for the agent. Review candidate operations against primary sources even when the name matches. An empty result still provides a research plan for building a new adapter.
@@ -22,6 +26,7 @@ blood check
 blood test
 blood build --opt 1 -o bloodlink-registry
 ./bloodlink-registry check
+./bloodlink-registry replay mentra-live-sample
 ./bloodlink-registry search serial
 ./bloodlink-registry review serial-reader
 ./bloodlink-registry install serial-reader
@@ -40,11 +45,12 @@ Review the manifest and digest before installation. The standalone tool writes o
 | [tcp-instrument](catalog/tcp-instrument.json) | TCP | Send a fixed identification request | Install |
 | [linux-usb](catalog/linux-usb.json) | USB | Inspect Linux descriptors | Bundled |
 | [mentra-live](catalog/mentra-live.json) | BLE | Battery, readiness and service inspection on macOS and Linux | Bundled |
+| [mentra-live-sample](packages/mentra-live-sample/README.md) | BLE control and Wi-Fi for live media | One photo, local WAV, or a separately approved timed RTMPS session | Offline replay on Mac and Linux, Mac driver |
 | [demo-sensor](catalog/demo-sensor.json) | Virtual | Convert tenths to units and report a label | Bundled |
 
 The [framed probe](examples/framed-probe.json), [USB label](examples/usb-label.json) and [room sensor](examples/room-sensor.json) are additional examples outside the catalog. The probe demonstrates fixed binary frames and bounded streaming. Its protocol is synthetic. Use the [SDK fixtures](https://github.com/mrdulasolutions/bloodlink-sdk/tree/main/examples/protocol) to rehearse decoding offline.
 
-The [one-time camera and audio driver](https://github.com/mrdulasolutions/bloodlink/blob/main/docs/mentra.md#local-mac-sample-driver) ships in the Mac runtime. The registry reserves `mentra-live-sample` so a package cannot replace it. Installing the telemetry entry grants no camera or microphone access.
+The telemetry grant never enables media. Only the exact reviewed media definition can bind the built-in driver. A separate owner decision is required for each requested action.
 
 ## Review an upgrade
 

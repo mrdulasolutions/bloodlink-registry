@@ -1,0 +1,21 @@
+{
+  "adapter": "mentra-live-sample",
+  "transport": "ble",
+  "actions": [
+    {
+      "id": "camera.capture",
+      "op": "ble.photo_once",
+      "value": ""
+    },
+    {
+      "id": "microphone.sample",
+      "op": "ble.audio_once",
+      "value": ""
+    },
+    {
+      "id": "av.stream",
+      "op": "ble.av_once",
+      "value": ""
+    }
+  ]
+}
