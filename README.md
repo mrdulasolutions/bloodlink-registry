@@ -11,6 +11,8 @@
 
 Follow the [complete media example](packages/mentra-live-sample/README.md) to review one reference adapter, test three synthetic cases without hardware and request only the actions you want in chat. Start with `./bloodlink-registry replay mentra-live-sample` after building the CLI. The example includes a [manifest](catalog/mentra-live-sample.json), [permissions](packages/mentra-live-sample/permissions.json), [fixtures](packages/mentra-live-sample/fixtures.json) and a negative test you can reproduce.
 
+**Want the agent to see and hear?** Follow [the chat walkthrough](packages/mentra-live-sample/README.md#give-the-agent-eyes-and-ears) to test native image and audio blocks, choose a Bluetooth sample or local encrypted Wi-Fi session, and stop access.
+
 ## Quickstart
 
 Run `./bloodlink-registry research "Acme Meter 42"` with a public product name. It checks the local catalog for matching names and IDs and returns web, repository and manual searches for the agent. Review candidate operations against primary sources even when the name matches. An empty result still provides a research plan for building a new adapter.
