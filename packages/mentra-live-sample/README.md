@@ -57,6 +57,20 @@ If shutdown is uncertain or the indicator stays on, **power off the glasses imme
 
 Use a trusted form-capable MCP host with native image and WAV support. Have the agent call `media_demo` first. This returns an 8 × 8 test JPEG and, on macOS, a synthetic tone. Check whether the agent actually receives both attachments. If the client drops either block, explain the limitation and keep that sensor off. A text-only client can still use the offline replay and local-only actions.
 
+### One request in a prepared chat
+
+With the Mac receiver ready and both attachment types verified, ask for one short video and audio observation. A trusted host can call BloodLink once.
+
+```json
+{"action":"quick","input":"mentra-live-sample","capability":"av.stream"}
+```
+
+Omitting `target` requires a single matching advertisement. A known local selector skips the full discovery window. The owner reviews the device, Bluetooth checks, both sensors and sharing with the named agent in one prompt. BloodLink waits up to 12 seconds for startup, requests stop after eight live seconds and delivers selected images and WAV audio after confirmed shutdown. Cancel to request an earlier stop. **Power off the glasses if the light stays on or shutdown is uncertain.** The chat provider may retain the response.
+
+The result includes elapsed times or Doctor guidance. Access ends after the attempt. No saved alias or automatic retry follows. For a single Bluetooth sample choose `camera.capture` or `microphone.sample`. For multiple operations use the investigation and alias workflow below.
+
+### Combined Bluetooth samples
+
 > Let me show you my workbench. Get one photo and five seconds of sound, then tell me what you can see and hear.
 
 After the investigation and selected grants, the agent calls the following tool with the actual alias. `observe` requires a separate, unchecked-by-default **capture and share** decision. The chat provider can process and retain the results. Do not share someone else's media without consent.
